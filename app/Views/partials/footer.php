@@ -6,48 +6,41 @@
             <div class="col-lg-3 col-md-6">
                 <div class="footer-brand">
                     <img src="<?= base_url('assets/images/logo.png') ?>" alt="SPIV">
-                    <p>SPIV — Sistema de Gestão e Controle de Vendas. Soluções completas para o seu negócio.</p>
+                    <p>SPIV — Gestão de Carteira de Prospecção. Distribua leads, acompanhe visitas e enriqueça sua base de clientes.</p>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <a href="#" class="btn btn-sm"
-                       style="background:rgba(255,204,0,0.15);color:#FFCC00;border:1px solid rgba(255,204,0,0.3);"
-                       data-bs-toggle="tooltip" title="Facebook">
-                        <i class="bi bi-facebook"></i>
+                    <a href="<?= base_url('vendedor/login') ?>" class="btn btn-sm"
+                       style="background:rgba(255,204,0,0.15);color:#FFCC00;border:1px solid rgba(255,204,0,0.3);">
+                        <i class="bi bi-person-badge-fill me-1"></i>Vendedor
                     </a>
-                    <a href="#" class="btn btn-sm"
-                       style="background:rgba(255,204,0,0.15);color:#FFCC00;border:1px solid rgba(255,204,0,0.3);"
-                       data-bs-toggle="tooltip" title="Instagram">
-                        <i class="bi bi-instagram"></i>
-                    </a>
-                    <a href="#" class="btn btn-sm"
-                       style="background:rgba(255,204,0,0.15);color:#FFCC00;border:1px solid rgba(255,204,0,0.3);"
-                       data-bs-toggle="tooltip" title="LinkedIn">
-                        <i class="bi bi-linkedin"></i>
+                    <a href="<?= base_url('adm') ?>" class="btn btn-sm"
+                       style="background:rgba(255,204,0,0.15);color:#FFCC00;border:1px solid rgba(255,204,0,0.3);">
+                        <i class="bi bi-shield-lock-fill me-1"></i>Admin
                     </a>
                 </div>
             </div>
 
             <!-- Coluna Links Rápidos -->
             <div class="col-lg-2 col-md-6">
-                <h5>Navegação</h5>
+                <h5>Módulos</h5>
                 <ul>
                     <li><a href="<?= base_url('/') ?>"><i class="bi bi-chevron-right me-1"></i>Início</a></li>
-                    <li><a href="<?= base_url('produtos') ?>"><i class="bi bi-chevron-right me-1"></i>Produtos</a></li>
-                    <li><a href="<?= base_url('servicos') ?>"><i class="bi bi-chevron-right me-1"></i>Serviços</a></li>
-                    <li><a href="<?= base_url('rastreamento') ?>"><i class="bi bi-chevron-right me-1"></i>Rastreamento</a></li>
+                    <li><a href="<?= base_url('ingestao') ?>"><i class="bi bi-chevron-right me-1"></i>Ingestão de CNPJs</a></li>
+                    <li><a href="<?= base_url('distribuicao') ?>"><i class="bi bi-chevron-right me-1"></i>Distribuição</a></li>
+                    <li><a href="<?= base_url('visitas') ?>"><i class="bi bi-chevron-right me-1"></i>Visitas</a></li>
                     <li><a href="<?= base_url('relatorios') ?>"><i class="bi bi-chevron-right me-1"></i>Relatórios</a></li>
                 </ul>
             </div>
 
             <!-- Coluna Serviços -->
             <div class="col-lg-3 col-md-6">
-                <h5>Serviços</h5>
+                <h5>Funcionalidades</h5>
                 <ul>
-                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Gestão de Pedidos</a></li>
-                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Controle de Estoque</a></li>
-                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Relatórios de Vendas</a></li>
-                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Painel Administrativo</a></li>
-                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Ingestão de Dados</a></li>
+                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Ingestão via Receita Federal</a></li>
+                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Deduplicação de Clientes</a></li>
+                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Distribuição de Carteiras</a></li>
+                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Login por Matrícula/Senha</a></li>
+                    <li><a href="#"><i class="bi bi-chevron-right me-1"></i>Feedback de Visitas</a></li>
                 </ul>
             </div>
 

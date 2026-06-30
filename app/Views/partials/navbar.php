@@ -6,7 +6,7 @@
             <img src="<?= base_url('assets/images/logo.png') ?>" alt="SPIV Logo">
             <div>
                 <span class="brand-text">SPIV</span>
-                <span class="brand-tagline">Gestão de Vendas</span>
+                <span class="brand-tagline">Carteira de Prospecção</span>
             </div>
         </a>
 
@@ -30,18 +30,18 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('produtos') ?>">
-                        <i class="bi bi-box-seam me-1"></i>Produtos
+                    <a class="nav-link" href="<?= base_url('ingestao') ?>">
+                        <i class="bi bi-cloud-upload-fill me-1"></i>Ingestão
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('servicos') ?>">
-                        <i class="bi bi-tools me-1"></i>Serviços
+                    <a class="nav-link" href="<?= base_url('distribuicao') ?>">
+                        <i class="bi bi-diagram-3-fill me-1"></i>Distribuição
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('rastreamento') ?>">
-                        <i class="bi bi-geo-alt-fill me-1"></i>Rastreamento
+                    <a class="nav-link" href="<?= base_url('visitas') ?>">
+                        <i class="bi bi-geo-alt-fill me-1"></i>Visitas
                     </a>
                 </li>
                 <li class="nav-item">
@@ -49,9 +49,10 @@
                         <i class="bi bi-bar-chart-fill me-1"></i>Relatórios
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('contato') ?>">
-                        <i class="bi bi-chat-dots-fill me-1"></i>Contato
+                <li class="nav-item ms-lg-2">
+                    <a class="nav-link" href="<?= base_url('vendedor/login') ?>"
+                       style="background:rgba(255,204,0,0.15);border:1px solid rgba(255,204,0,0.35);border-radius:6px;padding-left:0.85rem!important;padding-right:0.85rem!important;">
+                        <i class="bi bi-person-badge-fill me-1"></i>Área do Vendedor
                     </a>
                 </li>
             </ul>
