@@ -124,3 +124,18 @@ _modules/*
 
 /results/
 /phpunit.xml
+
+#-------------------------
+# Dados Receita Federal (arquivos grandes)
+#-------------------------
+# ZIPs de download da Receita
+adm/download.zip
+adm/temp_extract/
+adm/apresentacao/*.pdf
+
+# Logs de ingestão
+ingestao/ingestao.log
+ingestao/*.docx
+
+# Arquivos CSV temporários
+*.csv.tmp
