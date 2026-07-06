@@ -6,8 +6,10 @@ use CodeIgniter\Config\BaseConfig;
 
 class Email extends BaseConfig
 {
-    public string $fromEmail  = '';
-    public string $fromName   = '';
+    // Definido para suprimir a verificação do Shield no boot.
+    // E-mail não é utilizado no MVP (autenticação é via LDAP).
+    public string $fromEmail  = 'noreply@spiv.interno';
+    public string $fromName   = 'SPIV';
     public string $recipients = '';
 
     /**

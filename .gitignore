@@ -132,6 +132,7 @@ _modules/*
 adm/download.zip
 adm/temp_extract/
 adm/apresentacao/*.pdf
+adm/apresentacao/*.exe
 
 # Logs de ingestão
 ingestao/ingestao.log
@@ -139,3 +140,9 @@ ingestao/*.docx
 
 # Arquivos CSV temporários
 *.csv.tmp
+
+#-------------------------
+# Ferramentas locais de desenvolvimento
+#-------------------------
+composer.phar
+.specify/

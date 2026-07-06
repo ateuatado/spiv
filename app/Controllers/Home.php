@@ -2,35 +2,33 @@
 
 namespace App\Controllers;
 
-use App\Models\HomeModel;
+use CodeIgniter\HTTP\RedirectResponse;
 
 /**
  * Controller: Home
- * Exibe a página inicial do SPIV.
- *
- * Segue o padrão MVC do CodeIgniter 4.
- * Views utilizam o sistema de templates nativo (extend/section).
+ * Ponto de entrada após o login — redireciona conforme o perfil autenticado.
  */
 class Home extends BaseController
 {
-    protected HomeModel $homeModel;
-
-    public function __construct()
-    {
-        $this->homeModel = new HomeModel();
-    }
-
     /**
-     * Página inicial — rota padrão /
+     * Rota padrão /
+     * - Usuário não autenticado → login
+     * - admin              → /admin/dashboard
+     * - acom / gerente_conta → /carteira
      */
-    public function index(): string
+    public function index(): RedirectResponse
     {
-        $data = [
-            'page_title'       => 'Início',
-            'meta_description' => 'SPIV — Sistema Integrado de Gestão de Vendas. Controle pedidos, estoque e relatórios em tempo real.',
-        ];
+        if (! auth()->loggedIn()) {
+            return redirect()->to('/login');
+        }
 
-        return view('home/index', $data);
+        $user = auth()->user();
+
+        if ($user->inGroup('admin')) {
+            return redirect()->to('/admin/dashboard');
+        }
+
+        return redirect()->to('/carteira');
     }
 }
 
