@@ -138,6 +138,9 @@ adm/apresentacao/*.exe
 ingestao/ingestao.log
 ingestao/*.docx
 
+# Relatórios grandes (>100MB, limite do GitHub)
+ingestao/relarorio_geral_carteiras_clientes.csv
+
 # Arquivos CSV temporários
 *.csv.tmp
 

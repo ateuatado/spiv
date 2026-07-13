@@ -588,3 +588,149 @@ body {
     .spiv-hero h1 { font-size: 1.6rem; }
     .stat-item { border-right: none; border-bottom: 1px solid rgba(0,48,135,0.15); }
 }
+
+/* ── Prospecção Antifraude ────────────────────────────────── */
+
+/* Cabeçalho de página com título e ação principal */
+.spiv-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.spiv-page-header h1 {
+    margin-bottom: 0.15rem;
+}
+
+/* Truncamento de texto longo em tabelas */
+.spiv-text-truncate {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Timeline de revisões */
+.spiv-timeline {
+    position: relative;
+    padding-left: 1.5rem;
+}
+
+.spiv-timeline::before {
+    content: '';
+    position: absolute;
+    left: 0.65rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--spiv-cinza-brd);
+}
+
+.spiv-timeline-item {
+    position: relative;
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.spiv-timeline-item:last-child {
+    margin-bottom: 0;
+}
+
+.spiv-timeline-badge {
+    position: absolute;
+    left: -1.5rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    color: #fff;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+}
+
+.spiv-timeline-body {
+    flex: 1;
+    background: var(--spiv-cinza-bg);
+    border: 1px solid var(--spiv-cinza-brd);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+}
+
+/* ── Prospecção Antifraude ────────────────────────────────── */
+
+/* Cabeçalho de página com título e ação principal */
+.spiv-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.spiv-page-header h1 {
+    margin-bottom: 0.15rem;
+}
+
+/* Truncamento de texto longo em tabelas */
+.spiv-text-truncate {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Timeline de revisões */
+.spiv-timeline {
+    position: relative;
+    padding-left: 1.5rem;
+}
+
+.spiv-timeline::before {
+    content: '';
+    position: absolute;
+    left: 0.65rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--spiv-cinza-brd);
+}
+
+.spiv-timeline-item {
+    position: relative;
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.spiv-timeline-item:last-child {
+    margin-bottom: 0;
+}
+
+.spiv-timeline-badge {
+    position: absolute;
+    left: -1.5rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    color: #fff;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+}
+
+.spiv-timeline-body {
+    flex: 1;
+    background: var(--spiv-cinza-bg);
+    border: 1px solid var(--spiv-cinza-brd);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+}

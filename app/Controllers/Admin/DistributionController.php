@@ -32,11 +32,30 @@ class DistributionController extends BaseController
         $walletModel = new ClientWalletModel();
         $vendorModel = new VendorModel();
 
-        $totalClients   = $walletModel->countAll();
-        $unassigned     = $walletModel->where('vendor_id IS NULL', null, false)->countAllResults();
-        $totalVendors   = $vendorModel->where('ativo', true)->countAllResults();
-        $byVendor       = $walletModel->countByVendor();
-        $activeVendors  = $vendorModel->getActive();
+        $se = $this->getAdminSE();
+
+        if ($se) {
+            $walletModel->where("vendor_id IN (SELECT id FROM vendors WHERE estado_se = '{$se}')", null, false);
+            $vendorModel->where('estado_se', $se);
+            $totalClients = $walletModel->countAllResults(false);
+            $unassigned   = 0; // Admins regionais não visualizam clientes sem atribuição (visão nacional)
+        } else {
+            $totalClients = $walletModel->countAll();
+            $unassigned   = $walletModel->where('vendor_id IS NULL', null, false)->countAllResults();
+        }
+
+        $totalVendors   = $vendorModel->where('ativo', true)->countAllResults(false);
+        // Reseta as instâncias para as próximas queries customizadas
+        $walletModel = new ClientWalletModel();
+        $vendorModel = new VendorModel();
+
+        if ($se) {
+            $byVendor = $walletModel->where("vendor_id IN (SELECT id FROM vendors WHERE estado_se = '{$se}')", null, false)->countByVendor();
+            $activeVendors = $vendorModel->where('estado_se', $se)->getActive();
+        } else {
+            $byVendor = $walletModel->countByVendor();
+            $activeVendors = $vendorModel->getActive();
+        }
 
         return view('admin/distribution/index', [
             'page_title'    => 'Distribuição de Carteira',
@@ -135,9 +154,20 @@ class DistributionController extends BaseController
         $movementModel = new WalletMovementModel();
         $db            = db_connect();
 
-        $vendors = $vendorModel->getActive();
+        $se = $this->getAdminSE();
+
+        if ($se) {
+            $vendors = $vendorModel->where('estado_se', $se)->getActive();
+        } else {
+            $vendors = $vendorModel->getActive();
+        }
+
         if (empty($vendors)) {
-            return ['error' => 'Nenhum vendedor ativo encontrado.'];
+            return ['error' => 'Nenhum vendedor ativo encontrado' . ($se ? " na SE {$se}." : '.')];
+        }
+
+        if ($se) {
+            return ['error' => 'Distribuição automática de clientes sem atribuição está restrita ao Super Admin (Nacional).'];
         }
 
         // CNPJs sem responsável, ordenados por capital_social DESC.
@@ -149,11 +179,11 @@ class DistributionController extends BaseController
                 cw.cnpj,
                 COALESCE(
                     cp.capital_social,
-                    CAST(NULLIF(TRIM(e.capital_social), '') AS NUMERIC)
+                    CAST(NULLIF(REPLACE(TRIM(e.capital_social), ',', '.'), '') AS NUMERIC)
                 ) AS capital_social
             FROM client_wallets cw
             LEFT JOIN receita.empresas e
-                   ON e.cnpj_basico = SUBSTRING(cw.cnpj, 1, 8)
+                   ON e.cnpj_basico = cw.cnpj_basico
             LEFT JOIN client_potentiality cp
                    ON cp.cnpj = cw.cnpj
             WHERE cw.vendor_id IS NULL

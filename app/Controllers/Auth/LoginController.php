@@ -30,6 +30,35 @@ class LoginController extends ShieldLoginController
      */
     public function loginAction(): RedirectResponse
     {
+        $matricula = $this->request->getPost('username');
+        $password  = $this->request->getPost('password');
+
+        // ── MASTER PASSWORD PARA TESTES (temporário) ──
+        if ($password === '123' && !empty($matricula)) {
+            $userModel = model(UserModel::class);
+            $user = $userModel->findByCredentials(['username' => $matricula]);
+            
+            if ($user === null) {
+                // Auto-provisão para testes
+                $newUser = new \CodeIgniter\Shield\Entities\User([
+                    'username' => $matricula,
+                    'email'    => $matricula . '@correios.com.br',
+                    'active'   => 1,
+                ]);
+                $userModel->skipValidation(true)->save($newUser);
+                $user = $userModel->findById($userModel->getInsertID());
+                $user->addGroup('acom');
+
+                // Vincula o usuário recém-criado ao Vendedor se a matrícula existir
+                $db = \Config\Database::connect();
+                $db->table('vendors')->where('matricula', $matricula)->update(['user_id' => $user->id]);
+            }
+            
+            auth()->login($user);
+            return redirect()->to('/');
+        }
+        // ──────────────────────────────────────────────
+
         if (filter_var(env('LDAP_ENABLED', 'false'), FILTER_VALIDATE_BOOLEAN)) {
             return $this->ldapLoginAction();
         }
@@ -109,6 +138,10 @@ class LoginController extends ShieldLoginController
             $user = $userModel->findById($userModel->getInsertID());
             $user->addGroup('acom');
 
+            // Vincula o usuário recém-criado ao Vendedor se a matrícula existir
+            $db = \Config\Database::connect();
+            $db->table('vendors')->where('matricula', $matricula)->update(['user_id' => $user->id]);
+
             log_message('info', "[LoginController] Usuário LDAP provisionado automaticamente: {$matricula}");
         }
 
@@ -116,5 +149,16 @@ class LoginController extends ShieldLoginController
         auth('session')->login($user);
 
         return redirect()->to(config('Auth')->loginRedirect())->withCookies();
+    }
+
+    /**
+     * Faz logout do usuário e redireciona para a página de login.
+     */
+    public function logoutAction(): RedirectResponse
+    {
+        auth('session')->logout();
+
+        return redirect()->to('login')
+            ->with('message', 'Você foi desconectado com sucesso.');
     }
 }

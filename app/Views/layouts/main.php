@@ -38,8 +38,13 @@
                     <i class="bi bi-envelope-fill me-1"></i> contato@spiv.com.br
                 </div>
                 <div>
-                    <a href="#" class="me-2"><i class="bi bi-person-circle me-1"></i>Minha Conta</a>
-                    <a href="#"><i class="bi bi-box-arrow-in-right me-1"></i>Entrar</a>
+                    <?php if (auth()->loggedIn()): ?>
+                        <a href="#" class="me-2"><i class="bi bi-person-circle me-1"></i><?= esc(auth()->user()->username) ?></a>
+                        <a href="<?= url_to('logout') ?>"><i class="bi bi-box-arrow-right me-1"></i>Sair</a>
+                    <?php else: ?>
+                        <a href="#" class="me-2"><i class="bi bi-person-circle me-1"></i>Minha Conta</a>
+                        <a href="<?= url_to('login') ?>"><i class="bi bi-box-arrow-in-right me-1"></i>Entrar</a>
+                    <?php endif ?>
                 </div>
             </div>
         </div>
@@ -61,5 +66,8 @@
 
     <!-- SPIV JS -->
     <script src="<?= base_url('assets/js/main.js') ?>"></script>
+
+    <!-- Scripts de módulo injetados pela view via section('scripts') -->
+    <?= $this->renderSection('scripts') ?>
 </body>
 </html>

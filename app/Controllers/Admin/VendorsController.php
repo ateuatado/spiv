@@ -24,7 +24,10 @@ class VendorsController extends BaseController
     /** GET /admin/vendors — lista todos os vendedores. */
     public function index(): string
     {
+        $se = $this->getAdminSE();
+
         $vendors = $this->vendorModel
+            ->when($se, fn($query) => $query->where('estado_se', $se))
             ->orderBy('ativo', 'DESC')
             ->orderBy('nome', 'ASC')
             ->findAll();

@@ -42,4 +42,20 @@ abstract class BaseController extends Controller
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
     }
+
+    /**
+     * Retorna a Superintendência Estadual (SE) do usuário admin logado.
+     * Retorna null se for um Super Admin sem SE definida.
+     */
+    protected function getAdminSE(): ?string
+    {
+        if (! auth()->loggedIn()) return null;
+        $userId = auth()->user()->id;
+
+        $db = \Config\Database::connect();
+        $se = $db->query("SELECT estado_se FROM vendors WHERE user_id = ?", [$userId])->getRow()->estado_se ?? null;
+        
+        return $se ? trim($se) : null;
+    }
 }
+

@@ -26,7 +26,7 @@ class VendorModel extends Model
         'tipo_acom', 'estado_se', 'ativo',
     ];
 
-    protected array $validationRules = [
+    protected $validationRules = [
         'matricula' => 'required|max_length[20]',
         'nome'      => 'required|max_length[200]',
         'tipo_acom' => 'permit_empty|in_list[I,II,III]',
@@ -34,7 +34,7 @@ class VendorModel extends Model
         'lotacao'   => 'permit_empty|max_length[100]',
     ];
 
-    protected array $validationMessages = [
+    protected $validationMessages = [
         'matricula' => [
             'required'   => 'A matrícula é obrigatória.',
             'max_length' => 'Matrícula deve ter no máximo 20 caracteres.',

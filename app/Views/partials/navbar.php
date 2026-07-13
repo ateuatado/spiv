@@ -21,40 +21,62 @@
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <!-- Links de Navegação -->
+        <!-- Links de navegação condicionais por perfil -->
         <div class="collapse navbar-collapse" id="navbarSPIV">
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('/') ?>">
-                        <i class="bi bi-house-fill me-1"></i>Início
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('ingestao') ?>">
-                        <i class="bi bi-cloud-upload-fill me-1"></i>Ingestão
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('distribuicao') ?>">
-                        <i class="bi bi-diagram-3-fill me-1"></i>Distribuição
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('visitas') ?>">
-                        <i class="bi bi-geo-alt-fill me-1"></i>Visitas
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="<?= base_url('relatorios') ?>">
-                        <i class="bi bi-bar-chart-fill me-1"></i>Relatórios
-                    </a>
-                </li>
-                <li class="nav-item ms-lg-2">
-                    <a class="nav-link" href="<?= base_url('vendedor/login') ?>"
-                       style="background:rgba(255,204,0,0.15);border:1px solid rgba(255,204,0,0.35);border-radius:6px;padding-left:0.85rem!important;padding-right:0.85rem!important;">
-                        <i class="bi bi-person-badge-fill me-1"></i>Área do Vendedor
-                    </a>
-                </li>
+
+                <?php if (auth()->loggedIn()): ?>
+
+                    <?php if (auth()->user()->inGroup('admin')): ?>
+                        <!-- Área administrativa -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('admin/dashboard') ?>">
+                                <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('admin/vendors') ?>">
+                                <i class="bi bi-people-fill me-1"></i>Vendedores
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('admin/distribuicao') ?>">
+                                <i class="bi bi-diagram-3-fill me-1"></i>Distribuição
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('admin/prospecting') ?>">
+                                <i class="bi bi-shield-exclamation me-1"></i>Suspeitas
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('admin/historico') ?>">
+                                <i class="bi bi-clock-history me-1"></i>Histórico
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('admin/busca') ?>">
+                                <i class="bi bi-search me-1 text-primary"></i>Consulta RFB
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('admin/ropa') ?>">
+                                <i class="bi bi-shield-lock-fill me-1 text-success"></i>LGPD (ROPA)
+                            </a>
+                        </li>
+
+                    <?php elseif (auth()->user()->inGroup('acom', 'gerente_conta')): ?>
+                        <!-- Portal operacional -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('carteira') ?>">
+                                <i class="bi bi-briefcase-fill me-1"></i>Minha Carteira
+                            </a>
+                        </li>
+
+                    <?php endif; ?>
+
+                <?php endif; ?>
+
             </ul>
         </div>
 

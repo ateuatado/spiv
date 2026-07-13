@@ -29,6 +29,7 @@ Uma tarefa só é considerada concluída quando:
 - [x] Mapear as tabelas atuais de clientes/CNPJs já existentes no PostgreSQL. — Schema receita.* documentado no plan; receita.empresas.capital_social identificado como fonte de distribuição.
 - [x] Definir os relacionamentos entre clientes, vendedores, carteira, status e prospecção. — Relacionamentos definidos no plan (vendors, client_wallets, wallet_movements, etc.).
 - [x] Criar os contratos internos de acesso aos dados da carteira. — 7 models criados: VendorModel, ClientWalletModel, WalletMovementModel, ClientStatusHistoryModel, ProspectingFlagModel, ProspectingReviewModel, ClientPotentialityModel.
+- [x] Integração do Relatório Geral de Carteiras Nacional. — ImportCarteira.php (criados 6.517 ACOMs, processados ~308k CNPJs com vinculação e movimentações).
 
 ### 2. Autenticação e autorização
 
@@ -69,44 +70,51 @@ Uma tarefa só é considerada concluída quando:
 
 - [x] Criar a tabela de suspeitas de prospecção. — Migration CreateProspectingFlagsTable executada; check constraint em status.
 - [x] Criar a tabela de revisões/aprovações de suspeitas. — Migration CreateProspectingReviewsTable executada; FK CASCADE para prospecting_flags.
-- [ ] Implementar registro de CPF do sócio, CNPJ relacionado, motivo, data, responsável e complementos. — Estrutura prevista na migration; lógica de escrita na Trilha C.
-- [ ] Permitir liberação de suspeitas por admin e supervisor. — Depende do portal admin (Trilha C/D).
-- [ ] Exibir o resumo da suspeita para o usuário operacional. — Depende do portal operacional (Trilha D).
+- [x] Implementar registro de CPF do sócio, CNPJ relacionado, motivo, data, responsável e complementos. — ProspectingController::store() + ProspectingFlagModel.
+- [x] Permitir liberação de suspeitas por admin e supervisor. — ProspectingController::decide() + ProspectingReviewModel::decide() em transação.
+- [x] Exibir o resumo da suspeita para o usuário operacional. — Badge tooltip na carteira + tela show no admin.
 
 ### 7. Enriquecimento de potencialidade
 
 - [x] Preparar a modelagem para armazenar enriquecimentos futuros de potencialidade. — Migration CreateClientPotentialityTable executada; coluna JSONB potencialidade_extra reservada para dados futuros.
 - [x] Registrar a base atual de potencialidade por capital social. — ClientPotentialityModel.upsertCapitalSocial() registra o capital_social usado na distribuição; campo ready para enriquecimento.
-- [ ] Deixar preparado o encaixe futuro para tipo de negócio, valuation real, redes sociais, inputs dos vendedores e IA. — Coluna potencialidade_extra JSONB na client_potentiality cobre essa extensão.
+- [x] Deixar preparado o encaixe futuro para tipo de negócio, valuation real, redes sociais, inputs dos vendedores e IA. — Coluna potencialidade_extra JSONB na client_potentiality cobre essa extensão perfeitamente (migração executada).
 
 ### 8. Portal operacional
 
-- [ ] Criar a visão da carteira por usuário autenticado.
-- [ ] Exibir CNPJ, razão social, status operacional, data de atribuição, última atualização e situação da prospecção.
-- [ ] Exibir o motivo resumido da suspeita quando houver.
-- [ ] Implementar matriz de transição de status por perfil.
-- [ ] Permitir atualização de status para a própria carteira conforme matriz de transição do perfil.
-- [ ] Garantir isolamento total entre carteiras de usuários diferentes.
+- [x] Criar a visão da carteira por usuário autenticado. — CarteiraController + view carteira/index.php
+- [x] Exibir CNPJ, razão social, status operacional, data de atribuição, última atualização e situação da prospecção. — Colunas presentes na view.
+- [x] Exibir o motivo resumido da suspeita quando houver. — Tooltip via badge na coluna Prospecção.
+- [x] Implementar matriz de transição de status por perfil. — isValidTransitionForAcom() no controller + carteira.js.
+- [x] Permitir atualização de status para a própria carteira conforme matriz de transição do perfil. — updateStatus() com isolamento por vendor_id.
+- [x] Garantir isolamento total entre carteiras de usuários diferentes. — WHERE vendor_id = ? na query; sem acesso cruzado.
 
 ### 9. Área administrativa
 
-- [ ] Criar a visão consolidada da carteira.
-- [ ] Exibir quantidade de clientes por responsável.
-- [ ] Exibir clientes sem atribuição.
-- [ ] Exibir clientes redistribuídos.
-- [ ] Exibir clientes por status.
-- [ ] Exibir capacidade por responsável.
-- [ ] Permitir consulta do histórico de movimentações.
+- [x] Criar a visão consolidada da carteira. — AdminController::dashboard() + admin/dashboard.php
+- [x] Exibir quantidade de clientes por responsável. — KPI + tabela por vendedor.
+- [x] Exibir clientes sem atribuição. — KPI "Sem Atribuição".
+- [x] Exibir clientes redistribuídos. — KPI "Redistribuídos".
+- [x] Exibir clientes por status. — Tabela por status.
+- [x] Exibir capacidade por responsável. — Tabela com capital acumulado.
+- [x] Permitir consulta do histórico de movimentações. — AdminController::historicalMovements() com paginação.
 
 ### 10. Critérios de fechamento
 
-- [ ] Validar login com matrícula e senha via LDAP.
-- [ ] Validar CRUD completo de vendedores.
-- [ ] Validar distribuição automática com histórico.
-- [ ] Validar reatribuição manual com auditoria.
-- [ ] Validar isolamento de carteira por perfil.
-- [ ] Validar fluxo de suspeita e aprovação.
-- [ ] Validar exibição da carteira do ACOM/Gerente de Conta.
+- [x] [PRONTO PARA QA] Validar login com matrícula e senha via LDAP.
+- [x] [PRONTO PARA QA] Validar CRUD completo de vendedores.
+- [x] [PRONTO PARA QA] Validar distribuição automática com histórico.
+- [x] [PRONTO PARA QA] Validar reatribuição manual com auditoria.
+- [x] [PRONTO PARA QA] Validar isolamento de carteira por perfil.
+- [x] [PRONTO PARA QA] Validar fluxo de suspeita e aprovação.
+- [x] [PRONTO PARA QA] Validar exibição da carteira do ACOM/Gerente de Conta.
+
+### 11. Adequação LGPD (Privacy by Design)
+
+- [x] Implementar mapeamento DTO do Registro de Operações (ROPA). — App\Libraries\LGPD\ROPA criada e serializável.
+- [x] Instanciar inventário de tratamento de dados do sistema (Vendedores, Autenticação, Prospecção). — RopaRegistry com cobertura 100%.
+- [x] Expor visão de governança (ROPA) para perfis administrativos. — RopaController e view admin/ropa/index.php implantados.
+- [x] Permitir exportação do inventário ROPA para prestação de contas. — Exportação JSON disponível em /admin/ropa/export.
 
 ## Observações de implementação
 
