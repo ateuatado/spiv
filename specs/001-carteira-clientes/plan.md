@@ -2,201 +2,252 @@
 
 ## Objetivo técnico
 
-Implementar o MVP da carteira de clientes do SPIV usando CodeIgniter 4, Shield, LDAP e PostgreSQL, mantendo a arquitetura simples, auditável e coerente com a spec.
+Implementar o SPIV usando CodeIgniter 4, Shield, LDAP e PostgreSQL, evoluindo de uma base administrativa (Fase 1 — concluída) para uma plataforma mobile-first para vendedores com enriquecimento de dados, hierarquia de coordenação e gestão de estratégias comerciais.
 
-## Trilhas de implementação
+## Fases de implementação
 
-- Trilha A — Fundação: autenticação, perfis, rotas e permissões.
-- Trilha B — Dados: esquema de vendedores, carteira, status e suspeitas.
-- Trilha C — Operação: CRUD de vendedores, distribuição, reatribuição e auditoria.
-- Trilha D — Experiência: portal operacional, área administrativa e métricas.
-- Trilha E — Validação: testes, revisão de fluxo e ajustes finais.
+### Fase 1 — Fundação (✅ Concluída)
 
-## Dependências principais
+- Autenticação Shield + LDAP stub
+- CRUD de vendedores
+- Distribuição automática por capital social
+- Portal operacional do ACOM (tabela)
+- Área administrativa com métricas
+- Prospecção antifraude
+- Enriquecimento de potencialidade (modelo)
+- LGPD/ROPA
+- Importação de 308.573 registros na `carteira_raw`
 
-- A Trilha B antecede a Trilha C e a Trilha D.
-- A Trilha A antecede a Trilha D.
-- A Trilha C antecede a Trilha D e a Trilha E.
+### Fase 2 — Interface do Vendedor (🟡 Em planejamento)
+
+Organizada em 10 sub-fases sequenciais:
+
+- **2.1** — Modelo de dados (migrations + models)
+- **2.2** — Importação de vendedores da carteira_raw
+- **2.3** — Auto-provisioning (login por matrícula)
+- **2.4** — Dashboard do vendedor
+- **2.5** — Cards com swipe (Camada 1)
+- **2.6** — Detalhe do cliente (Camadas 2 e 3)
+- **2.6b** — Localização e proximidade
+- **2.7** — Notas estruturadas + registro de visitas
+- **2.8** — Estratégias com blocos de serviço
+- **2.9** — Hierarquia coordenador → vendedor
+- **2.10** — Tela sem carteira + mensagens do sistema
+
+## Dependências entre fases
+
+```
+Fase 2.1 (Migrations) → 2.2 (Import) → 2.3 (Login) → 2.4 (Dashboard)
+                                                        ↓
+                                            2.5 (Cards/Swipe) → 2.6 (Detalhe)
+                                                        ↓           ↓
+                                                   2.6b (Geo)   2.7 (Notas)
+                                                                    ↓
+                                                                2.8 (Estratégias)
+                                                                    ↓
+                                                                2.9 (Hierarquia)
+                                                                    ↓
+                                                               2.10 (Sem carteira)
+```
 
 ## Premissas
 
 - A base de CNPJs da Receita Federal já existe no PostgreSQL.
-- A autenticação do projeto será baseada em matrícula e senha com validação via LDAP.
-- O MVP precisa atender admin, ACOM e Gerente de Conta com a mesma base de interface e regras operacionais compartilhadas.
-- O sistema deve registrar histórico de distribuição, status e suspeitas.
+- A `carteira_raw` contém 308.573 registros com 6.517 matrículas distintas.
+- A autenticação usa matrícula + senha (LDAP em produção, `123` em testes).
+- O MVP mobile-first deve atender vendedores em campo (celular).
+- Coordenadores precisam de visão gerencial do time.
 
 ## Decisões de arquitetura
 
 ### 1. Framework e camadas
 
-- Usar CodeIgniter 4 como base do aplicativo.
-- Manter o padrão MVC do framework sem criar abstrações desnecessárias.
-- Centralizar regras de negócio nos models e em serviços pequenos quando necessário.
-- Deixar controllers finos, focados em orquestração de requisições e respostas.
+- CodeIgniter 4 como base, padrão MVC sem abstrações desnecessárias.
+- Controllers finos; regras de negócio em models e services.
+- Frontend mobile-first com Bootstrap 5 + JS vanilla para swipe.
 
 ### 2. Autenticação
 
-- Usar CodeIgniter Shield como camada de autenticação e autorização.
-- Integrar Shield ao LDAP para validação de credenciais da rede interna.
-- Mapear perfis por papel de negócio: admin, ACOM e Gerente de Conta.
-- Tratar permissões especiais como atributos administráveis pelo admin.
-- Tratar supervisor como atributo de permissão extra, não como perfil separado.
+- Shield como camada de autenticação e autorização.
+- Auto-provisioning: primeiro login cria usuário Shield automaticamente.
+- Vinculação Shield ↔ vendor_users por matrícula.
+- Sem matrícula em vendor_users → tela "sem carteira".
 
 ### 3. Persistência
 
-- Usar PostgreSQL como banco principal.
-- Ler a base de CNPJs já existente como fonte operacional da carteira.
-- Criar tabelas auxiliares para vendedores, carteiras, histórico de atribuição, status e prospecção antifraude.
-- Preservar trilha de auditoria em movimentações manuais e automáticas.
+- PostgreSQL como banco principal.
+- `carteira_raw` como fonte de verdade para a operação existente.
+- `vendor_users` populada da carteira_raw (substituirá `vendors` gradualmente).
+- Novas tabelas: vendor_notes, segment_services, client_strategies, client_locations, system_messages.
 
-### 4. Portal e permissões
+### 4. Interface do Vendedor
 
-- Criar uma área administrativa para CRUD de vendedores, distribuição e revisão de carteira.
-- Criar uma visão operacional para ACOM e Gerente de Conta com escopo restrito à própria carteira.
-- Garantir que o usuário enxergue apenas os dados autorizados pelo seu papel e vínculo.
+- Cards grandes com swipe (navegação por toque).
+- 3 camadas de dados em abas/accordion no detalhe do cliente.
+- Botões de ação rápida (Ligar, Navegar).
+- Notas estruturadas com tipo e sentimento.
+- Blocos de serviço por segmento (drag & drop).
+- Cadastro de lat/long para ordenação por proximidade.
 
-## Modelo funcional
+### 5. Hierarquia
 
-### Cadastro de vendedor
+- Coordenador vê vendedores WHERE mtr_coordenador = matrícula do logado.
+- Dashboard de coordenação com KPIs do time.
+- Não é admin completo — escopo limitado ao próprio grupo.
 
-Campos mínimos:
+## Estrutura de dados
 
-- matrícula
-- nome
-- lotação
-- tipo de ACOM (I, II ou III)
-- estado / SE (Superintendência Regional)
+### Tabelas da Fase 1 (existentes)
 
-Observação: a lotação é cadastro, não critério de distribuição no MVP.
+| Tabela | Propósito |
+|--------|-----------|
+| `vendors` | Cadastro de vendedores (admin CRUD) |
+| `client_wallets` | Vínculo cliente↔vendedor |
+| `wallet_movements` | Histórico de atribuições |
+| `client_status_history` | Histórico de status |
+| `prospecting_flags` | Suspeitas antifraude |
+| `prospecting_reviews` | Revisões de suspeitas |
+| `client_potentiality` | Potencialidade enriquecida |
+| `carteira_raw` | 308k registros importados (25 colunas) |
 
-### Carteira de clientes
+### Tabelas da Fase 2 (novas)
 
-Cada cliente deve ter:
+| Tabela | Propósito |
+|--------|-----------|
+| `vendor_users` | Vendedores importados da carteira_raw (6.517) |
+| `vendor_notes` | Notas estruturadas do vendedor por cliente |
+| `segment_services` | Serviços disponíveis por segmento de mercado |
+| `client_strategies` | Estratégias compostas pelo vendedor por cliente |
+| `client_locations` | Lat/long dos clientes para proximidade |
+| `system_messages` | Mensagens editáveis pelo admin |
 
-- vínculo atual com vendedor responsável
-- status operacional
-- data da última movimentação
-- origem da atribuição
-- histórico de mudanças
+### Esquema: vendor_users
 
-### Distribuição
+```
+vendor_users
+├── id (PK)
+├── matricula (VARCHAR 20, UNIQUE) — de carteira_raw.matricula_mcmcu
+├── nome (VARCHAR 200)
+├── email (VARCHAR 255, nullable)
+├── perfil_vendedor (VARCHAR 50) — ACOM, GC, CEM, AGF, CAC, etc.
+├── se (VARCHAR 5) — superintendência
+├── gerencia (VARCHAR 50)
+├── mtr_coordenador (VARCHAR 20, nullable)
+├── nome_coordenador (VARCHAR 120, nullable)
+├── gerencia_vendas (VARCHAR 200, nullable)
+├── shield_user_id (INT, nullable) — preenchido no 1º login
+├── ativo (BOOLEAN, default true)
+├── created_at, updated_at
+```
 
-- A distribuição inicial será automática.
-- O critério principal do balanceamento será o capital social.
-- Quando houver potencialidade enriquecida, ela deve prevalecer; sem enriquecimento, usar `empresas.capital_social` como fallback.
-- Clientes com maior capital social terão menor volume de carteira por responsável.
-- Clientes com menor capital social poderão compor carteiras mais volumosas.
-- O tipo de ACOM e o papel de Gerente de Conta influenciam a capacidade de atendimento.
-- O admin poderá fazer reatribuição manual com histórico.
+### Esquema: vendor_notes
 
-### Prospecção antifraude
+```
+vendor_notes
+├── id (PK)
+├── matricula_vendedor (VARCHAR 20, NOT NULL)
+├── cnpj (VARCHAR 14, NOT NULL)
+├── tipo (VARCHAR 30) — visita, observacao, contato, reuniao, estrategia
+├── conteudo (TEXT)
+├── sentimento (VARCHAR 15, nullable) — positivo, neutro, negativo
+├── created_at
+```
 
-- O sistema deve armazenar suspeitas com base em CPF de sócios e relações com CNPJs com histórico problemático.
-- Cada suspeita deve guardar evidências e contexto mínimo.
-- Suspeitas podem ser liberadas por admin ou supervisor.
+### Esquema: segment_services
 
-### Enriquecimento de potencialidade
+```
+segment_services
+├── id (PK)
+├── segmento_mercado (VARCHAR 150)
+├── servico_nome (VARCHAR 100) — SEDEX, PAC, Logística Reversa
+├── servico_descricao (TEXT)
+├── icone (VARCHAR 50)
+├── cor (VARCHAR 7) — hex
+├── ordem (INT)
+├── ativo (BOOLEAN)
+```
 
-- A base atual usa capital social como referência inicial.
-- A base atual lê `capital_social` da tabela `empresas` como fallback operacional.
-- O modelo deve permitir, no futuro, enriquecer potencialidade com tipo de negócio, valuation real, dados de redes sociais, inputs de vendedores e descoberta de padrões por IA.
+### Esquema: client_strategies
 
-### Regras de transição de status
+```
+client_strategies
+├── id (PK)
+├── matricula_vendedor (VARCHAR 20)
+├── cnpj (VARCHAR 14)
+├── service_id (INT, FK → segment_services)
+├── observacao (TEXT, nullable)
+├── created_at
+```
 
-- Implementar matriz de transição por perfil.
-- ACOM e Gerente de Conta devem executar somente transições operacionais da própria carteira.
-- Transições de bloqueio/inativação e reativação devem ser restritas ao admin.
-- O atributo de supervisor deve permanecer restrito a aprovação de suspeitas.
+### Esquema: client_locations
 
-## Estrutura de dados sugerida
+```
+client_locations
+├── id (PK)
+├── cnpj (VARCHAR 14, UNIQUE)
+├── latitude (DECIMAL 10,7)
+├── longitude (DECIMAL 10,7)
+├── endereco_formatado (VARCHAR 255, nullable)
+├── registrado_por (VARCHAR 20) — matrícula
+├── created_at, updated_at
+```
 
-### Tabelas principais
+### Esquema: system_messages
 
-- `vendors` - cadastro de vendedores/ACOMs/Gerentes de Conta.
-- `client_wallets` - vínculo atual entre cliente e responsável.
-- `wallet_movements` - histórico de atribuições e reatribuições.
-- `client_status_history` - histórico de status operacional.
-- `prospecting_flags` - suspeitas de prospecção e evidências.
-- `prospecting_reviews` - aprovações, revisões e liberações.
+```
+system_messages
+├── id (PK)
+├── slug (VARCHAR 50, UNIQUE)
+├── titulo (VARCHAR 200)
+├── conteudo (TEXT) — HTML rico
+├── ativo (BOOLEAN)
+├── updated_by (INT, nullable)
+├── created_at, updated_at
+```
 
-### Fonte de clientes
+## Rotas da Fase 2
 
-- Reutilizar as tabelas já existentes no PostgreSQL que armazenam CNPJs e dados da Receita.
-- Estabelecer uma camada de leitura ou consulta para expor os registros operacionais da carteira.
+```
+# Vendedor
+GET  /vendedor              → dashboard
+GET  /vendedor/clientes     → cards (JSON API para swipe)
+GET  /vendedor/cliente/:cnpj → detalhe (3 camadas)
+POST /vendedor/nota          → registrar nota/visita
+POST /vendedor/estrategia    → salvar blocos
+POST /vendedor/localizacao   → cadastrar lat/long
+GET  /vendedor/perfil        → dados do vendedor
 
-## Fluxos de implementação
+# Coordenador
+GET  /coordenador            → dashboard do time
+GET  /coordenador/vendedores → lista do time
+GET  /coordenador/vendedor/:m → carteira de um vendedor
 
-### Fase 1 - Autenticação e perfis
+# Sem carteira
+GET  /sem-carteira           → tela informativa
 
-- Integrar Shield com LDAP.
-- Criar o mapeamento de perfil por papel.
-- Garantir redirecionamento por papel autenticado.
-
-### Fase 2 - Cadastro de vendedores
-
-- Implementar CRUD completo.
-- Validar campos mínimos.
-- Registrar auditoria de alterações.
-
-### Fase 3 - Carteira e distribuição
-
-- Implementar tela administrativa de distribuição.
-- Criar regra automática baseada em capital social.
-- Permitir reatribuição manual com histórico.
-
-### Fase 4 - Prospecção antifraude
-
-- Criar o registro de suspeitas e evidências.
-- Permitir revisão e liberação por admin e supervisor.
-- Exibir o resumo da suspeita para o usuário operacional.
-
-### Fase 5 - Portal operacional
-
-- Criar visão da carteira por usuário.
-- Exibir CNPJ, razão social, status, atribuição, atualização e situação de prospecção.
-- Permitir alteração de status conforme matriz de transição por perfil.
-
-### Fase 6 - Métricas e consolidação
-
-- Exibir quantidade de clientes por responsável.
-- Exibir clientes sem atribuição.
-- Exibir redistribuições, clientes por status e capacidade por responsável.
-
-## Regras de autorização
-
-- Admin pode administrar vendedores, distribuir carteira e aprovar suspeitas.
-- Supervisor pode aprovar ou liberar casos suspeitos como permissão do admin.
-- ACOM pode visualizar e operar apenas a própria carteira.
-- Gerente de Conta usa a mesma base de experiência do ACOM no MVP.
+# Admin (novas rotas)
+GET  /admin/mensagens        → lista de mensagens
+GET  /admin/mensagens/:slug  → editar
+POST /admin/mensagens/:slug  → salvar
+```
 
 ## Estratégia de UI
 
-- Preservar o layout atual do projeto como base.
-- Priorizar telas objetivas, com foco em operação interna.
-- Separar claramente área administrativa e portal operacional.
-
-## Estratégia de validação
-
-- Testar autenticação com LDAP em ambiente interno.
-- Validar CRUD de vendedores.
-- Validar distribuição automática e reatribuição manual com histórico.
-- Validar isolamento de carteira por perfil.
-- Validar rastreabilidade de suspeitas e aprovações.
+- Mobile-first: design pensado primeiro para celular, adaptado para desktop.
+- Cards grandes com toque/swipe para navegação intuitiva.
+- Cores e ícones contextuais por categoria, segmento e ciclo de vida.
+- 3 camadas de dados em abas ou accordion para não sobrecarregar.
+- Drag & drop de blocos de serviço para composição de estratégias.
+- Rich text editor (TinyMCE CDN) para mensagens do sistema.
 
 ## Riscos e cuidados
 
 - A integração com LDAP pode exigir ajuste de mapeamento de atributos.
-- A qualidade dos dados de capital social pode impactar o balanceamento inicial.
-- A evolução futura do enriquecimento deve ser preparada sem acoplar a lógica do MVP.
-- Regras avançadas para grandes clientes não devem contaminar a primeira entrega.
-
-## Fora de escopo do plano atual
-
-- Regras específicas para grandes clientes em nível detalhado.
-- Enriquecimento avançado com IA, redes sociais e padrões comportamentais.
-- Automação externa fora da rede interna.
-- Ingestão inicial de CNPJs, que já está pronta no banco.
+- O swipe em cards precisa funcionar bem em iOS e Android (touch events).
+- O drag & drop de blocos deve ter fallback para toque em mobile.
+- A tabela `vendors` e `vendor_users` coexistem temporariamente — evitar inconsistências.
+- O volume de dados por vendedor (média ~47 clientes) é gerenciável para cards.
 
 ## Próximo passo
 
-Transformar este plano em `tasks.md` com uma lista executável e ordenada de implementação.
+Executar as tasks da Fase 2 conforme definido em `tasks.md`.

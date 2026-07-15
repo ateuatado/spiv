@@ -4,11 +4,7 @@ namespace App\Controllers;
 
 /**
  * Controller: Admin
- * Dashboard administrativo com métricas consolidadas.
- *
- * Todas as queries complexas usam $db->query() com SQL puro para garantir
- * compatibilidade com PostgreSQL — o QueryBuilder do CI4 escapa identificadores
- * de formas inesperadas em aggregates, aliases e HAVING com o driver Postgre.
+ * Dashboard administrativo sumarizado.
  */
 class AdminController extends BaseController
 {
@@ -16,115 +12,61 @@ class AdminController extends BaseController
     {
         $db = db_connect();
 
-        $se = $this->getAdminSE();
+        // ── KPIs da carteira_raw (base principal) ──
+        $totalCarteira = (int) ($db->query("SELECT COUNT(*) AS c FROM carteira_raw")->getRow()->c ?? 0);
+        $totalVendedores = (int) ($db->query("SELECT COUNT(*) AS c FROM vendor_users WHERE ativo = true")->getRow()->c ?? 0);
+        $totalSEs = (int) ($db->query("SELECT COUNT(DISTINCT se) AS c FROM carteira_raw WHERE se IS NOT NULL")->getRow()->c ?? 0);
+        $totalSegmentos = (int) ($db->query("SELECT COUNT(DISTINCT segmento_mercado) AS c FROM carteira_raw WHERE segmento_mercado IS NOT NULL")->getRow()->c ?? 0);
 
-        // Cláusulas WHERE base para a filtragem por SE
-        $seConditionWallet = $se ? "WHERE vendor_id IN (SELECT id FROM vendors WHERE estado_se = " . $db->escape($se) . ")" : "";
-        $seConditionVendor = $se ? "WHERE estado_se = " . $db->escape($se) : "";
-        $seConditionMovement = $se ? "WHERE vendor_id_novo IN (SELECT id FROM vendors WHERE estado_se = " . $db->escape($se) . ") OR vendor_id_anterior IN (SELECT id FROM vendors WHERE estado_se = " . $db->escape($se) . ")" : "";
+        // ── Última importação ──
+        $ultimaImport = $db->query("SELECT created_at, inserted, status FROM import_logs WHERE status = 'concluido' ORDER BY created_at DESC LIMIT 1")->getRow();
 
-        // 1. Total de clientes na carteira (usado para calcular os sem atribuição em PHP de forma instantânea)
-        // Se for admin regional, só conta os clientes da sua SE (todos que têm vendor na SE).
-        $totalClientes = $db->query("
-            SELECT COUNT(id) AS total FROM client_wallets {$seConditionWallet}
-        ")->getRow()->total ?? 0;
-
-        // 2. Total de clientes por vendedor
-        $whereVendorId = $se ? "WHERE v.estado_se = " . $db->escape($se) : "";
-        $clientesPorVendedor = $db->query("
-            SELECT
-                v.id,
-                v.nome,
-                v.matricula,
-                v.tipo_acom,
-                COUNT(cw.id) AS total_clientes
-            FROM client_wallets cw
-            INNER JOIN vendors v ON v.id = cw.vendor_id
-            {$whereVendorId}
-            GROUP BY v.id, v.nome, v.matricula, v.tipo_acom
-            ORDER BY total_clientes DESC
-        ")->getResultArray();
-
-        // 3. Clientes sem atribuição (calculado em PHP de forma ultra-rápida, evitando o Seq Scan de 2.6s)
-        $semAtribuicao = $totalClientes - array_sum(array_column($clientesPorVendedor, 'total_clientes'));
-
-        // 4. Clientes redistribuídos (movimentados mais de uma vez)
-        $redistribuidos = $db->query("
-            SELECT COUNT(*) AS total FROM (
-                SELECT cnpj
-                FROM wallet_movements
-                {$seConditionMovement}
-                GROUP BY cnpj
-                HAVING COUNT(id) > 1
-            ) subq
-        ")->getRow()->total ?? 0;
-
-        // 5. Clientes por status (Seq Scan inevitável mas rápido - ~1s)
-        $porStatus = $db->query("
-            SELECT status_operacional, COUNT(id) AS total
-            FROM client_wallets
-            {$seConditionWallet}
-            GROUP BY status_operacional
+        // ── Distribuição por Categoria (para gráfico doughnut) ──
+        $categorias = $db->query("
+            SELECT categoria, COUNT(*) AS total
+            FROM carteira_raw
+            WHERE categoria IS NOT NULL AND categoria != ''
+            GROUP BY categoria
             ORDER BY total DESC
         ")->getResultArray();
 
-        // 6. Capacidade por vendedor — Top 50 por volume de clientes
-        // Nota: capital_social removido aqui pois com 6.500+ vendors a subquery
-        // correlacionada + SUBSTRING na receita.empresas excede o timeout do PHP.
-        // Fix definitivo: adicionar coluna cnpj_basico indexada na client_wallets (migration abaixo).
-        $whereVendorList = $se ? "WHERE v.estado_se = " . $db->escape($se) : "";
-        $capacidadePorVendedor = $db->query("
-            SELECT
-                v.id,
-                v.nome,
-                v.tipo_acom,
-                v.estado_se,
-                COUNT(cw.id) AS qtd_clientes,
-                NULL::NUMERIC AS capital_acumulado
-            FROM vendors v
-            LEFT JOIN client_wallets cw ON cw.vendor_id = v.id
-            {$whereVendorList}
-            GROUP BY v.id, v.nome, v.tipo_acom, v.estado_se
-            ORDER BY qtd_clientes DESC NULLS LAST
-            LIMIT 50
+        // ── Top 10 SEs (para gráfico barras) ──
+        $topSEs = $db->query("
+            SELECT se, COUNT(*) AS total
+            FROM carteira_raw
+            WHERE se IS NOT NULL
+            GROUP BY se
+            ORDER BY total DESC
+            LIMIT 10
         ")->getResultArray();
 
-        // 7. Histórico recente de movimentações (20 últimas)
-        $historicoRecente = $db->query("
-            SELECT
-                wm.id,
-                wm.cnpj,
-                wm.vendor_id_anterior,
-                wm.vendor_id_novo,
-                wm.tipo_movimento,
-                wm.realizado_por,
-                wm.created_at,
-                v_ant.nome AS vendor_anterior,
-                v_novo.nome AS vendor_novo
-            FROM wallet_movements wm
-            LEFT JOIN vendors v_ant ON v_ant.id = wm.vendor_id_anterior
-            LEFT JOIN vendors v_novo ON v_novo.id = wm.vendor_id_novo
-            {$seConditionMovement}
-            ORDER BY wm.created_at DESC
-            LIMIT 20
+        // ── Distribuição por Ciclo de Vida ──
+        $ciclos = $db->query("
+            SELECT ciclo_de_vida, COUNT(*) AS total
+            FROM carteira_raw
+            WHERE ciclo_de_vida IS NOT NULL AND ciclo_de_vida != ''
+            GROUP BY ciclo_de_vida
+            ORDER BY total DESC
         ")->getResultArray();
+
+        // ── Notas recentes (atividade do sistema) ──
+        $notasRecentes = (int) ($db->query("SELECT COUNT(*) AS c FROM vendor_notes WHERE created_at > NOW() - INTERVAL '7 days'")->getRow()->c ?? 0);
 
         return view('admin/dashboard', [
-            'page_title'              => 'Dashboard Administrativo',
-            'total_clientes'          => $totalClientes,
-            'clientes_por_vendedor'   => $clientesPorVendedor,
-            'clientes_sem_atribuicao' => $semAtribuicao,
-            'clientes_redistribuidos' => $redistribuidos,
-            'clientes_por_status'     => $porStatus,
-            'capacidade_por_vendedor' => $capacidadePorVendedor,
-            'historico_recente'       => $historicoRecente,
+            'totalCarteira'   => $totalCarteira,
+            'totalVendedores' => $totalVendedores,
+            'totalSEs'        => $totalSEs,
+            'totalSegmentos'  => $totalSegmentos,
+            'ultimaImport'    => $ultimaImport,
+            'categorias'      => $categorias,
+            'topSEs'          => $topSEs,
+            'ciclos'          => $ciclos,
+            'notasRecentes'   => $notasRecentes,
         ]);
     }
 
     /**
      * Exibe o histórico completo de movimentações da carteira com paginação.
-     * Nomes reais da migration wallet_movements:
-     *   vendor_id_anterior, vendor_id_novo, realizado_por
      */
     public function historicalMovements(): string
     {

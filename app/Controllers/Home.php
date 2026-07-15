@@ -2,19 +2,23 @@
 
 namespace App\Controllers;
 
+use App\Models\VendorUserModel;
 use CodeIgniter\HTTP\RedirectResponse;
 
 /**
  * Controller: Home
- * Ponto de entrada após o login — redireciona conforme o perfil autenticado.
+ * Ponto de entrada após o login — redireciona conforme o perfil e vínculo do usuário.
  */
 class Home extends BaseController
 {
     /**
      * Rota padrão /
-     * - Usuário não autenticado → login
-     * - admin              → /admin/dashboard
-     * - acom / gerente_conta → /carteira
+     *
+     * Lógica de redirect:
+     *   - Não autenticado         → /login
+     *   - Admin                   → /admin/dashboard
+     *   - Tem carteira (vendor_users) → /vendedor
+     *   - Sem carteira            → /sem-carteira
      */
     public function index(): RedirectResponse
     {
@@ -24,11 +28,21 @@ class Home extends BaseController
 
         $user = auth()->user();
 
+        // Admin → painel administrativo
         if ($user->inGroup('admin')) {
             return redirect()->to('/admin/dashboard');
         }
 
-        return redirect()->to('/carteira');
+        // Verifica se o usuário tem carteira em vendor_users
+        $vendorModel = new VendorUserModel();
+        $vendorUser  = $vendorModel->findByShieldUserId((int) $user->id);
+
+        if ($vendorUser !== null && $vendorUser['ativo']) {
+            // Tem carteira ativa → interface do vendedor
+            return redirect()->to('/vendedor');
+        }
+
+        // Sem carteira → tela informativa
+        return redirect()->to('/sem-carteira');
     }
 }
-

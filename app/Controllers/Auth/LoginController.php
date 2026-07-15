@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Auth;
 
 use App\Libraries\LdapService;
+use App\Models\VendorUserModel;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\Shield\Controllers\LoginController as ShieldLoginController;
 use CodeIgniter\Shield\Entities\User;
@@ -18,9 +19,12 @@ use CodeIgniter\Shield\Models\UserModel;
  *   LDAP_ENABLED = false  →  autenticação local via Shield (desenvolvimento).
  *   LDAP_ENABLED = true   →  autenticação via LDAP dos Correios (produção).
  *
- * No modo LDAP, o usuário é validado contra o servidor da rede interna.
- * Se válido e ainda não existir no banco, o usuário é criado automaticamente
- * com grupo padrão 'acom' — o admin deve ajustar o grupo quando necessário.
+ * Auto-provisioning:
+ *   - No primeiro login, o sistema cria automaticamente o usuário Shield.
+ *   - Se a matrícula existir em vendor_users, vincula o shield_user_id.
+ *   - Se não existir, o usuário será redirecionado para /sem-carteira.
+ *
+ * Modo teste: senha '123' aceita para qualquer matrícula.
  */
 class LoginController extends ShieldLoginController
 {
@@ -33,31 +37,11 @@ class LoginController extends ShieldLoginController
         $matricula = $this->request->getPost('username');
         $password  = $this->request->getPost('password');
 
-        // ── MASTER PASSWORD PARA TESTES (temporário) ──
+        // ── MASTER PASSWORD PARA TESTES ──
         if ($password === '123' && !empty($matricula)) {
-            $userModel = model(UserModel::class);
-            $user = $userModel->findByCredentials(['username' => $matricula]);
-            
-            if ($user === null) {
-                // Auto-provisão para testes
-                $newUser = new \CodeIgniter\Shield\Entities\User([
-                    'username' => $matricula,
-                    'email'    => $matricula . '@correios.com.br',
-                    'active'   => 1,
-                ]);
-                $userModel->skipValidation(true)->save($newUser);
-                $user = $userModel->findById($userModel->getInsertID());
-                $user->addGroup('acom');
-
-                // Vincula o usuário recém-criado ao Vendedor se a matrícula existir
-                $db = \Config\Database::connect();
-                $db->table('vendors')->where('matricula', $matricula)->update(['user_id' => $user->id]);
-            }
-            
-            auth()->login($user);
-            return redirect()->to('/');
+            return $this->autoProvisionAndLogin(trim($matricula));
         }
-        // ──────────────────────────────────────────────
+        // ─────────────────────────────────
 
         if (filter_var(env('LDAP_ENABLED', 'false'), FILTER_VALIDATE_BOOLEAN)) {
             return $this->ldapLoginAction();
@@ -65,6 +49,96 @@ class LoginController extends ShieldLoginController
 
         // Modo desenvolvimento: usa autenticação local do Shield.
         return parent::loginAction();
+    }
+
+    /**
+     * Auto-provisioning: cria ou encontra usuário Shield, vincula com vendor_users.
+     *
+     * Fluxo:
+     *  1. Busca/cria Shield user para a matrícula.
+     *  2. Busca vendor_users por matrícula.
+     *  3. Se encontrar e shield_user_id for null → vincula.
+     *  4. Define grupo com base em ter ou não carteira + ser coordenador.
+     *  5. Loga e redireciona.
+     */
+    private function autoProvisionAndLogin(string $matricula): RedirectResponse
+    {
+        /** @var UserModel $userModel */
+        $userModel   = model(UserModel::class);
+        $vendorModel = new VendorUserModel();
+
+        // 1. Encontra ou cria o Shield user
+        $user = $userModel->findByCredentials(['username' => $matricula]);
+
+        if ($user === null) {
+            $newUser = new User([
+                'username' => $matricula,
+                'email'    => $matricula . '@correios.com.br',
+                'active'   => 1,
+            ]);
+            $userModel->skipValidation(true)->save($newUser);
+            $user = $userModel->findById($userModel->getInsertID());
+
+            log_message('info', "[LoginController] Shield user criado via auto-provisioning: {$matricula}");
+        }
+
+        // 2. Busca vendor_users por matrícula
+        $vendorUser = $vendorModel->findByMatricula($matricula);
+
+        if ($vendorUser !== null) {
+            // 3. Vincula shield_user_id se ainda não estiver vinculado
+            if (empty($vendorUser['shield_user_id'])) {
+                $vendorModel->linkShieldUser((int) $vendorUser['id'], (int) $user->id);
+                log_message('info', "[LoginController] Vendedor vinculado: matrícula={$matricula}, shield_id={$user->id}");
+            }
+
+            // 4. Garante que o usuário tem o grupo correto
+            if (!$user->inGroup('admin')) {
+                // Remove grupos anteriores e define baseado no perfil
+                $this->syncVendorGroup($user, $vendorUser);
+            }
+
+            // Vincula também na tabela vendors legada (compatibilidade)
+            $db = \Config\Database::connect();
+            $db->table('vendors')
+               ->where('matricula', $matricula)
+               ->where('user_id IS NULL')
+               ->update(['user_id' => $user->id]);
+        } else {
+            // Sem carteira — garante grupo básico
+            if (!$user->inGroup('admin') && !$user->inGroup('acom') && !$user->inGroup('gerente_conta')) {
+                $user->addGroup('acom');
+            }
+
+            log_message('info', "[LoginController] Matrícula sem carteira: {$matricula} → /sem-carteira");
+        }
+
+        // 5. Loga e redireciona
+        auth('session')->login($user);
+
+        return redirect()->to('/')->withCookies();
+    }
+
+    /**
+     * Sincroniza o grupo Shield com base no perfil do vendor_user.
+     */
+    private function syncVendorGroup($user, array $vendorUser): void
+    {
+        $perfil = $vendorUser['perfil_vendedor'] ?? '';
+
+        // Remove grupos antigos se necessário
+        foreach (['acom', 'gerente_conta'] as $group) {
+            if ($user->inGroup($group)) {
+                $user->removeGroup($group);
+            }
+        }
+
+        // Gerente de Conta
+        if (strtoupper($perfil) === 'GC') {
+            $user->addGroup('gerente_conta');
+        } else {
+            $user->addGroup('acom');
+        }
     }
 
     /**
@@ -97,8 +171,7 @@ class LoginController extends ShieldLoginController
      * Fluxo de autenticação via LDAP (rede dos Correios).
      *
      * 1. Valida matrícula + senha contra o LDAP.
-     * 2. Se válido: encontra ou cria o usuário no banco local.
-     * 3. Loga o usuário via Shield (sem verificar senha local).
+     * 2. Se válido: usa autoProvisionAndLogin para encontrar/criar/vincular.
      */
     private function ldapLoginAction(): RedirectResponse
     {
@@ -119,36 +192,8 @@ class LoginController extends ShieldLoginController
                 ->with('error', 'Matrícula ou senha inválidos.');
         }
 
-        // Credenciais LDAP válidas — encontra ou provisiona o usuário local.
-        /** @var UserModel $userModel */
-        $userModel = model(UserModel::class);
-
-        $user = $userModel->findByCredentials(['username' => $matricula]);
-
-        if ($user === null) {
-            // Auto-provisão: cria usuário com grupo padrão 'acom'.
-            // O admin deve ajustar o grupo conforme o perfil real.
-            $newUser = new User([
-                'username' => $matricula,
-                'email'    => $matricula . '@correios.com.br',
-                'active'   => 1,
-            ]);
-            $userModel->skipValidation(true)->save($newUser);
-
-            $user = $userModel->findById($userModel->getInsertID());
-            $user->addGroup('acom');
-
-            // Vincula o usuário recém-criado ao Vendedor se a matrícula existir
-            $db = \Config\Database::connect();
-            $db->table('vendors')->where('matricula', $matricula)->update(['user_id' => $user->id]);
-
-            log_message('info', "[LoginController] Usuário LDAP provisionado automaticamente: {$matricula}");
-        }
-
-        // Loga via Shield sem verificar senha local.
-        auth('session')->login($user);
-
-        return redirect()->to(config('Auth')->loginRedirect())->withCookies();
+        // Credenciais LDAP válidas — usa o mesmo fluxo de auto-provisioning.
+        return $this->autoProvisionAndLogin(trim($matricula));
     }
 
     /**

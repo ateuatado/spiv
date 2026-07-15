@@ -35,33 +35,23 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link" href="<?= base_url('admin/importar') ?>">
+                                <i class="bi bi-cloud-upload me-1"></i>Importar
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" href="<?= base_url('admin/vendors') ?>">
                                 <i class="bi bi-people-fill me-1"></i>Vendedores
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="<?= base_url('admin/distribuicao') ?>">
-                                <i class="bi bi-diagram-3-fill me-1"></i>Distribuição
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="<?= base_url('admin/prospecting') ?>">
-                                <i class="bi bi-shield-exclamation me-1"></i>Suspeitas
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="<?= base_url('admin/historico') ?>">
-                                <i class="bi bi-clock-history me-1"></i>Histórico
+                            <a class="nav-link" href="<?= base_url('admin/mensagens') ?>">
+                                <i class="bi bi-chat-square-text me-1"></i>Mensagens
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" href="<?= base_url('admin/busca') ?>">
-                                <i class="bi bi-search me-1 text-primary"></i>Consulta RFB
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="<?= base_url('admin/ropa') ?>">
-                                <i class="bi bi-shield-lock-fill me-1 text-success"></i>LGPD (ROPA)
+                                <i class="bi bi-search me-1"></i>Consulta RFB
                             </a>
                         </li>
 

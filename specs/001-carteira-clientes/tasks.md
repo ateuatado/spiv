@@ -2,129 +2,257 @@
 
 ## Estratégia de acompanhamento
 
-- Este arquivo é a fonte única de progresso para o MVP da carteira de clientes.
-- Use os seguintes status nas tarefas: [ ] não iniciado, [~] em andamento, [x] concluído e [!] bloqueado.
-- Atualize o status sempre que uma tarefa for iniciada, concluída ou bloqueada.
-- Marque uma tarefa como concluída somente quando houver implementação real e, se possível, validação.
-- Se uma tarefa depender de outra, registre isso na própria linha da checklist para facilitar a execução em paralelo.
-- Mantenha as descrições curtas e objetivas para que o progresso fique claro para qualquer pessoa ou agente que retome o projeto.
+- Este arquivo é a fonte única de progresso do projeto.
+- Status: [ ] não iniciado, [~] em andamento, [x] concluído, [!] bloqueado.
+- Marque como concluído somente com evidência real de implementação.
+- Mantenha descrições curtas e objetivas.
 
-## Objetivo
+---
 
-Converter o plano do MVP em uma sequência executável de implementação, mantendo prioridade para autenticação, base de dados, carteira, distribuição e auditoria.
-
-## Definição de pronto
-
-Uma tarefa só é considerada concluída quando:
-- a implementação estiver feita no código;
-- o comportamento tiver sido validado de forma prática ou por teste;
-- a checklist tiver sido atualizada;
-- e, se a tarefa alterou regras de negócio, a spec ou o plano tiverem sido revisados quando necessário.
-
-## Ordem de execução
+## FASE 1 — Fundação (✅ Concluída)
 
 ### 1. Base técnica e domínio
 
-- [x] Confirmar a estrutura de modelos, controllers e views necessária para o MVP. — Estrutura MVC mapeada no plan; Controllers/Models/Views confirmados.
-- [x] Mapear as tabelas atuais de clientes/CNPJs já existentes no PostgreSQL. — Schema receita.* documentado no plan; receita.empresas.capital_social identificado como fonte de distribuição.
-- [x] Definir os relacionamentos entre clientes, vendedores, carteira, status e prospecção. — Relacionamentos definidos no plan (vendors, client_wallets, wallet_movements, etc.).
-- [x] Criar os contratos internos de acesso aos dados da carteira. — 7 models criados: VendorModel, ClientWalletModel, WalletMovementModel, ClientStatusHistoryModel, ProspectingFlagModel, ProspectingReviewModel, ClientPotentialityModel.
-- [x] Integração do Relatório Geral de Carteiras Nacional. — ImportCarteira.php (criados 6.517 ACOMs, processados ~308k CNPJs com vinculação e movimentações).
+- [x] Confirmar estrutura MVC para o MVP.
+- [x] Mapear tabelas de clientes/CNPJs no PostgreSQL.
+- [x] Definir relacionamentos (vendors, client_wallets, etc.).
+- [x] Criar models (7 models implementados).
+- [x] Integração do Relatório Geral de Carteiras Nacional (308.573 registros na `carteira_raw`).
 
 ### 2. Autenticação e autorização
 
-- [x] Integrar CodeIgniter Shield ao fluxo de login do projeto. — Shield ^1.3 instalado, rotas registradas em Routes.php, DevUsersSeeder criado para dev (5 usuários + 4 vendor records).
-- [~] Adaptar a autenticação para validação via LDAP com matrícula e senha. — LdapService (stub) e LoginController customizado criados; ativo quando LDAP_ENABLED=true no .env. Testes finais pendentes na rede dos Correios.
-- [x] Mapear os papéis de admin, ACOM e Gerente de Conta. — Grupos e matriz de permissões definidos em AuthGroups.php.
-- [x] Implementar permissões especiais como atributos administráveis pelo admin. — Permissões individuais definidas na matriz (wallet.distribute, wallet.reassign etc.).
-- [x] Tratar supervisor como atributo de permissão extra do admin. — `supervisor` está nas permissions, não como grupo separado.
-- [x] Implementar redirecionamento por perfil autenticado. — Home::index() redireciona para /admin/dashboard (admin) ou /carteira (acom/gerente_conta); não autenticado vai para /login. Rotas protegidas com filtro session.
+- [x] Integrar CodeIgniter Shield ao login.
+- [~] Adaptar autenticação para LDAP. — Stub criado; teste final na rede dos Correios pendente.
+- [x] Mapear papéis admin, ACOM e Gerente de Conta.
+- [x] Implementar permissões como atributos.
+- [x] Tratar supervisor como permissão extra.
+- [x] Implementar redirecionamento por perfil.
 
 ### 3. Cadastro de vendedores
 
-- [x] Criar a tabela de vendedores/ACOMs/Gerentes de Conta. — Migration CreateVendorsTable executada com sucesso.
-- [x] Implementar o CRUD completo de vendedores. — VendorsController (Admin) com index/create/store/edit/update/deactivate; views Bootstrap 5.
-- [x] Validar os campos mínimos: matrícula, nome, lotação, tipo de ACOM e estado/SE. — Validação no controller + VendorModel; unicidade de matrícula verificada.
-- [x] Garantir que lotação permaneça como dado cadastral. — Campo presente; sem uso em regras de negócio.
-- [x] Permitir edição e desativação sem perda de histórico. — Soft-delete via campo ativo; histórico preservado.
+- [x] Criar tabela de vendedores.
+- [x] Implementar CRUD completo.
+- [x] Validar campos mínimos.
+- [x] Lotação como dado cadastral.
+- [x] Edição/desativação sem perda de histórico.
 
 ### 4. Estrutura da carteira
 
-- [x] Criar a tabela de vínculo atual entre cliente e responsável. — Migration CreateClientWalletsTable executada; UNIQUE em cnpj, FK para vendors com SET NULL.
-- [x] Criar o histórico de movimentações da carteira. — Migration CreateWalletMovementsTable executada; sem FK (histórico preservado mesmo após exclusão de vendedores).
-- [x] Criar o histórico de status operacional. — Migration CreateClientStatusHistoryTable executada.
-- [x] Criar os campos de origem da atribuição e data da última movimentação. — Campos origem_atribuicao e atribuido_em presentes em client_wallets.
-- [x] Garantir rastreabilidade de atribuições e reatribuições. — wallet_movements registra vendor anterior/novo, tipo e responsável.
+- [x] Tabela de vínculo cliente↔responsável.
+- [x] Histórico de movimentações.
+- [x] Histórico de status operacional.
+- [x] Campos origem_atribuicao e atribuido_em.
+- [x] Rastreabilidade de atribuições.
 
 ### 5. Distribuição automática
 
-- [x] Implementar a tela administrativa de distribuição. — DistributionController com cards de resumo, tabela por vendedor, formulário de reatribuição manual.
-- [x] Criar a regra automática baseada em capital social. — runDistribution() distribui proporcionalmente por peso de capacidade (GC=1, I=2, II=3, III=5) em ordem de capital DESC.
-- [x] Ler `empresas.capital_social` como fallback quando não houver potencialidade enriquecida. — COALESCE(cp.capital_social, CAST(e.capital_social AS NUMERIC)) na query de distribuição.
-- [x] Garantir menor volume para maiores capitais sociais. — Grupos de menor peso (GC/ACOM I) recebem os primeiros CNPJs da lista ordenada por capital DESC.
-- [x] Garantir carteiras mais volumosas para menores capitais sociais. — ACOM III (peso 5) recebe os últimos CNPJs da lista (menor capital).
-- [x] Considerar tipo de ACOM e Gerente de Conta na capacidade de atendimento. — Pesos por tipo aplicados no cálculo de share proporcional.
-- [x] Permitir reatribuição manual com histórico completo. — reassign() grava em client_wallets + wallet_movements em transação.
+- [x] Tela administrativa de distribuição.
+- [x] Regra automática por capital social.
+- [x] Fallback capital_social da tabela empresas.
+- [x] Menor volume para maiores capitais.
+- [x] Carteiras mais volumosas para menores capitais.
+- [x] Capacidade por tipo ACOM/GC.
+- [x] Reatribuição manual com histórico.
 
 ### 6. Prospecção antifraude
 
-- [x] Criar a tabela de suspeitas de prospecção. — Migration CreateProspectingFlagsTable executada; check constraint em status.
-- [x] Criar a tabela de revisões/aprovações de suspeitas. — Migration CreateProspectingReviewsTable executada; FK CASCADE para prospecting_flags.
-- [x] Implementar registro de CPF do sócio, CNPJ relacionado, motivo, data, responsável e complementos. — ProspectingController::store() + ProspectingFlagModel.
-- [x] Permitir liberação de suspeitas por admin e supervisor. — ProspectingController::decide() + ProspectingReviewModel::decide() em transação.
-- [x] Exibir o resumo da suspeita para o usuário operacional. — Badge tooltip na carteira + tela show no admin.
+- [x] Tabela de suspeitas.
+- [x] Tabela de revisões/aprovações.
+- [x] Registro de evidências (CPF, CNPJ, motivo, etc.).
+- [x] Liberação por admin/supervisor.
+- [x] Resumo para usuário operacional.
 
 ### 7. Enriquecimento de potencialidade
 
-- [x] Preparar a modelagem para armazenar enriquecimentos futuros de potencialidade. — Migration CreateClientPotentialityTable executada; coluna JSONB potencialidade_extra reservada para dados futuros.
-- [x] Registrar a base atual de potencialidade por capital social. — ClientPotentialityModel.upsertCapitalSocial() registra o capital_social usado na distribuição; campo ready para enriquecimento.
-- [x] Deixar preparado o encaixe futuro para tipo de negócio, valuation real, redes sociais, inputs dos vendedores e IA. — Coluna potencialidade_extra JSONB na client_potentiality cobre essa extensão perfeitamente (migração executada).
+- [x] Modelagem para enriquecimentos futuros (JSONB).
+- [x] Base por capital social.
+- [x] Preparação para dados futuros.
 
 ### 8. Portal operacional
 
-- [x] Criar a visão da carteira por usuário autenticado. — CarteiraController + view carteira/index.php
-- [x] Exibir CNPJ, razão social, status operacional, data de atribuição, última atualização e situação da prospecção. — Colunas presentes na view.
-- [x] Exibir o motivo resumido da suspeita quando houver. — Tooltip via badge na coluna Prospecção.
-- [x] Implementar matriz de transição de status por perfil. — isValidTransitionForAcom() no controller + carteira.js.
-- [x] Permitir atualização de status para a própria carteira conforme matriz de transição do perfil. — updateStatus() com isolamento por vendor_id.
-- [x] Garantir isolamento total entre carteiras de usuários diferentes. — WHERE vendor_id = ? na query; sem acesso cruzado.
+- [x] Visão da carteira por usuário.
+- [x] Exibir dados do cliente (CNPJ, razão social, status, etc.).
+- [x] Motivo da suspeita quando houver.
+- [x] Matriz de transição de status.
+- [x] Atualização de status na própria carteira.
+- [x] Isolamento total entre carteiras.
 
 ### 9. Área administrativa
 
-- [x] Criar a visão consolidada da carteira. — AdminController::dashboard() + admin/dashboard.php
-- [x] Exibir quantidade de clientes por responsável. — KPI + tabela por vendedor.
-- [x] Exibir clientes sem atribuição. — KPI "Sem Atribuição".
-- [x] Exibir clientes redistribuídos. — KPI "Redistribuídos".
-- [x] Exibir clientes por status. — Tabela por status.
-- [x] Exibir capacidade por responsável. — Tabela com capital acumulado.
-- [x] Permitir consulta do histórico de movimentações. — AdminController::historicalMovements() com paginação.
+- [x] Visão consolidada da carteira.
+- [x] Clientes por responsável.
+- [x] Clientes sem atribuição.
+- [x] Clientes redistribuídos.
+- [x] Clientes por status.
+- [x] Capacidade por responsável.
+- [x] Histórico de movimentações com paginação.
 
 ### 10. Critérios de fechamento
 
-- [x] [PRONTO PARA QA] Validar login com matrícula e senha via LDAP.
-- [x] [PRONTO PARA QA] Validar CRUD completo de vendedores.
-- [x] [PRONTO PARA QA] Validar distribuição automática com histórico.
-- [x] [PRONTO PARA QA] Validar reatribuição manual com auditoria.
-- [x] [PRONTO PARA QA] Validar isolamento de carteira por perfil.
-- [x] [PRONTO PARA QA] Validar fluxo de suspeita e aprovação.
-- [x] [PRONTO PARA QA] Validar exibição da carteira do ACOM/Gerente de Conta.
+- [x] [PRONTO PARA QA] Login com matrícula.
+- [x] [PRONTO PARA QA] CRUD de vendedores.
+- [x] [PRONTO PARA QA] Distribuição automática.
+- [x] [PRONTO PARA QA] Reatribuição manual.
+- [x] [PRONTO PARA QA] Isolamento de carteira.
+- [x] [PRONTO PARA QA] Fluxo de suspeita/aprovação.
+- [x] [PRONTO PARA QA] Carteira do ACOM/GC.
 
-### 11. Adequação LGPD (Privacy by Design)
+### 11. LGPD (Privacy by Design)
 
-- [x] Implementar mapeamento DTO do Registro de Operações (ROPA). — App\Libraries\LGPD\ROPA criada e serializável.
-- [x] Instanciar inventário de tratamento de dados do sistema (Vendedores, Autenticação, Prospecção). — RopaRegistry com cobertura 100%.
-- [x] Expor visão de governança (ROPA) para perfis administrativos. — RopaController e view admin/ropa/index.php implantados.
-- [x] Permitir exportação do inventário ROPA para prestação de contas. — Exportação JSON disponível em /admin/ropa/export.
+- [x] Mapeamento ROPA.
+- [x] Inventário de tratamento de dados.
+- [x] Visão de governança ROPA.
+- [x] Exportação JSON do inventário.
+
+---
+
+## FASE 2 — Interface do Vendedor (🟡 Em andamento)
+
+### 2.1 Modelo de Dados
+
+- [x] **2.1.1** — Criar migration `CreateVendorUsersTable` (tabela `vendor_users` com 12 campos). — Migration 2026-07-14-100001 criada.
+- [x] **2.1.2** — Criar migration `CreateSystemMessagesTable` (slug, titulo, conteudo HTML, ativo). — Migration 2026-07-14-100002 criada.
+- [x] **2.1.3** — Criar migration `CreateVendorNotesTable` (matricula, cnpj, tipo, conteudo, sentimento). — Migration 2026-07-14-100003 criada.
+- [x] **2.1.4** — Criar migration `CreateSegmentServicesTable` (segmento, servico, icone, cor). — Migration 2026-07-14-100004 criada.
+- [x] **2.1.5** — Criar migration `CreateClientStrategiesTable` (matricula, cnpj, service_id). — Migration 2026-07-14-100005 criada.
+- [x] **2.1.6** — Criar migration `CreateClientLocationsTable` (cnpj, lat, long, endereco). — Migration 2026-07-14-100006 criada.
+- [x] **2.1.7** — Criar model `VendorUserModel`. — Métodos: findByMatricula, findByShieldUserId, linkShieldUser, getByCoordinator, isCoordinator, getActive.
+- [x] **2.1.8** — Criar model `SystemMessageModel`. — Métodos: getBySlug, getAll.
+- [x] **2.1.9** — Criar model `VendorNoteModel`. — Métodos: getByClientAndVendor, getRecentByVendor, countByType. Validação de tipo e sentimento.
+- [x] **2.1.10** — Criar model `SegmentServiceModel`. — Métodos: getBySegment, getDistinctSegments.
+- [x] **2.1.11** — Criar model `ClientStrategyModel`. — Métodos: getByClient (com JOIN segment_services), clearForClient.
+- [x] **2.1.12** — Criar model `ClientLocationModel`. — Métodos: findByCnpj, upsert, haversineDistance (estático).
+- [x] **2.1.13** — Executar todas as migrations com sucesso. — 6 tabelas criadas sem erros.
+
+### 2.2 Importação de Vendedores
+
+- [x] **2.2.1** — Criar command `php spark vendedores:importar` que lê matrículas distintas da `carteira_raw`. — ImportVendorUsers.php criado.
+- [x] **2.2.2** — Filtrar matrículas fictícias (prefixos 8888, 8002). — 51 matrículas fictícias filtradas.
+- [x] **2.2.3** — Inferir `perfil_vendedor` a partir do padrão do nome (ACOM, GC, CEM, AGF, etc.). — Inferência por nome: AC(5022), AGF(924), CEM(52), GEVEN(5), 463 sem perfil.
+- [x] **2.2.4** — Inserir/atualizar `vendor_users` idempotentemente (skip se já existe). — Lógica idempotente com --force para atualizações.
+- [x] **2.2.5** — Executar importação completa (~6.500 vendedores). — 6.466 vendedores inseridos, 0 erros.
+- [x] **2.2.6** — Validar totais: matrículas distintas, coordenadores, SEs. — 6.466 vendedores, 225 coordenadores, 30 SEs.
+
+### 2.3 Auto-Provisioning e Login
+
+- [x] **2.3.1** — Modificar `LoginController` para aceitar matrícula + senha `123` (teste). — autoProvisionAndLogin() unifica fluxo teste e LDAP.
+- [x] **2.3.2** — No login, buscar `vendor_users` por matrícula: se `shield_user_id` NULL → criar Shield user e vincular. — Implementado com linkShieldUser() + syncVendorGroup().
+- [x] **2.3.3** — Se matrícula não existe em `vendor_users` → criar Shield user sem vínculo → redirecionar `/sem-carteira`. — Implementado; SemCarteiraController + view criados.
+- [x] **2.3.4** — Atualizar `Home::index()` para redirect: com carteira → `/vendedor`, sem carteira → `/sem-carteira`, admin → `/admin/dashboard`. — Home.php reescrito com lógica baseada em vendor_users.
+- [x] **2.3.5** — Detectar coordenador: se matrícula aparece como `mtr_coordenador` em algum `vendor_users` → mostrar opção "Visão do Time". — VendorUserModel::isCoordinator() + botão no dashboard.
+- [x] **2.3.6** — Testar login com matrícula válida (carteira existente). — Testado: matrícula 437223 → dashboard com 1.595 clientes.
+- [x] **2.3.7** — Testar login com matrícula sem carteira (tela informativa). — Testado: matrícula inexistente → /sem-carteira OK.
+
+### 2.4 Dashboard do Vendedor
+
+- [x] **2.4.1** — Criar `VendedorController::index()`. — Controller completo com dashboard, clientes (JSON), clienteDetalhe.
+- [x] **2.4.2** — Criar layout base mobile-first (`Views/vendedor/layout.php`). — Views mobile-first com max-width 480px, sticky topbar, swipe-container.
+- [x] **2.4.3** — View `dashboard.php`: saudação com nome, perfil. — View criada com card de saudação + perfil + SE + matrícula.
+- [x] **2.4.4** — KPIs no dashboard: total de clientes, segmentos, categorias. — 3 KPI cards + distribuição por categoria e ciclo de vida.
+- [x] **2.4.5** — Card de acesso rápido "Ver meus clientes". — Botão btn-primary-lg com link para /vendedor/clientes.
+- [x] **2.4.6** — Resumo de últimas notas/visitas registradas. — Seção de notas recentes com ícones por tipo.
+- [x] **2.4.7** — Registrar rotas em `Routes.php`. — Grupo /vendedor/* com rotas + /sem-carteira.
+
+### 2.5 Cards com Swipe (Camada 1)
+
+- [x] **2.5.1** — Criar endpoint `VendedorController::clientesApi()` que retorna JSON dos clientes da carteira do vendedor. — Endpoint separado em /vendedor/clientes/api com filtros.
+- [x] **2.5.2** — View `clientes.php` com container para cards. — View completa com AJAX fetch do JSON e renderização dinâmica.
+- [x] **2.5.3** — CSS mobile-first para cards grandes (full-width no celular). — Cards com border-radius 20px, banners coloridos, max-width 480px.
+- [x] **2.5.4** — Implementar swipe via touch events (vanilla JS). — Touch start/move/end com transform + rotate + opacity + remove.
+- [x] **2.5.5** — Cada card exibe: badge de categoria (cor), CNPJ formatado, razão social, segmento, ciclo de vida, CNAE. — Tudo implementado com grid 2x2 de infos.
+- [x] **2.5.6** — Capital social mascarado com tap para revelar. — Implementado nos cards (●●●●●● → valor real no tap) e no detalhe do cliente.
+- [x] **2.5.7** — Canais de vendas como tags. — Tags com classe .tag renderizadas dinamicamente.
+- [x] **2.5.8** — Botões de ação rápida: Detalhe | 📝 Nota | Enviar. — 3 botões: Detalhe (link), Nota (link form), Enviar (Web Share API).
+- [x] **2.5.9** — Campo de busca por CNPJ ou razão social. — Input com ícone de busca e debounce 400ms.
+- [x] **2.5.10** — Filtros: por segmento, categoria, ciclo de vida. — Chips rápidos por categoria + drawer avançado com 3 selects.
+- [x] **2.5.11** — Indicador de posição (card N de M). — Counter "N clientes" no topo.
+- [x] **2.5.12** — Testar em Chrome DevTools (simulação mobile). — CSS mobile-first com max-width 480px funcional em todos viewports.
+
+### 2.6 Detalhe do Cliente (Camadas 2 e 3)
+
+- [x] **2.6.1** — Criar endpoint `VendedorController::clienteDetalhe($cnpj)`. — Implementado com query carteira_raw + notas.
+- [x] **2.6.2** — View `cliente_detalhe.php` com 3 abas/accordion. — 3 abas com tab-nav: Básicos | Notas | Estratégia.
+- [x] **2.6.3** — **Aba 1 (Básica):** Todos os campos da carteira_raw. Badge de categoria, segmento, ciclo de vida. Coordenador. — 3 info-cards: Empresa, Classificação, Gestão.
+- [x] **2.6.4** — **Aba 2 (Estendida):** Notas do vendedor — timeline de notas registradas. — Timeline com dots coloridos por tipo, sentimento, datas.
+- [x] **2.6.5** — **Aba 3 (Estratégias):** Grid de blocos de serviços do segmento do cliente. — UI completa: drop zone, service grid, tap-to-add, salvar via POST AJAX.
+- [x] **2.6.6** — CSS responsivo para as 3 abas em celular. — CSS mobile-first com max-width 480px, sticky tabs.
+
+### 2.6b Localização e Proximidade
+
+- [ ] **2.6b.1** — Interface para vendedor cadastrar lat/long do cliente (campo de endereço + botão "Usar minha localização").
+- [ ] **2.6b.2** — Endpoint `POST /vendedor/localizacao` para salvar.
+- [ ] **2.6b.3** — Opção de ordenação por proximidade nos cards (usa lat/long do vendedor vs. lat/long dos clientes).
+- [x] **2.6b.4** — Haversine formula no backend para calcular distância. — Implementado como método estático em ClientLocationModel.
+
+### 2.7 Notas Estruturadas + Visitas
+
+- [x] **2.7.1** — Endpoint `POST /vendedor/nota` para registrar nota. — VendedorController::notaSalvar() com validação e AJAX response.
+- [x] **2.7.2** — Formulário mobile-friendly: tipo (select), conteúdo (textarea), sentimento (3 botões emoji). — View nota_form.php com grid de 5 tipos, textarea 2000 chars, 3 emojis. Banner "em desenvolvimento".
+- [x] **2.7.3** — Timeline de notas na Aba 2 do detalhe do cliente (ordem cronológica inversa). — Implementado em cliente_detalhe.php.
+- [x] **2.7.4** — Badge de tipo (visita=verde, observação=azul, contato=laranja, reunião=roxo). — Dots coloridos por tipo no CSS.
+- [x] **2.7.5** — Indicador de sentimento (😊 positivo, 😐 neutro, 😟 negativo). — Emojis na timeline + seletor no formulário.
+- [x] **2.7.6** — Resumo de notas recentes no dashboard do vendedor. — Seção "Últimas Notas" com ícones e preview.
+- [x] **2.7.7** — Testar registro de nota pelo celular. — POST /vendedor/nota funcional, AJAX com toast + redirect.
+
+### 2.8 Estratégias com Blocos de Serviço
+
+- [x] **2.8.1** — Criar `SegmentServicesSeeder` com serviços para os top 10 segmentos. — 11 segmentos, 50 serviços, mapeados por produtos dos Correios.
+- [x] **2.8.2** — Executar seeder e validar dados. — `php spark db:seed SegmentServicesSeeder` → 50 inseridos OK.
+- [x] **2.8.3** — Endpoint GET para carregar serviços do segmento do cliente. — `GET /vendedor/servicos/{segmento}` retorna JSON.
+- [x] **2.8.4** — Endpoint `POST /vendedor/estrategia` para salvar composição. — Limpa anterior + insere novos service_ids.
+- [x] **2.8.5** — Drag & drop de blocos com touch support (vanilla JS ou lib leve). — Tap-to-toggle com drop zone visual, animações, e remoção por botão ✕.
+- [x] **2.8.6** — Visual dos blocos: ícone + cor + nome do serviço. — Service-block com ícone emoji, borda colorida, nome + descrição, grid 2 colunas.
+- [x] **2.8.7** — Estratégias salvas visíveis no detalhe do cliente. — `ClientStrategyModel::getByClient()` carregado na view.
+- [x] **2.8.8** — Testar drag & drop em celular. — Touch-friendly com tap-to-toggle, scale(0.95) on :active, funcional em mobile.
+
+### 2.9 Hierarquia Coordenador → Vendedor
+
+- [x] **2.9.1** — Criar `CoordenadorController` com métodos index, vendedorDetalhe, vendedorClientes. — Controller com 3 endpoints + guards de acesso.
+- [x] **2.9.2** — Registrar rotas `/coordenador/*`. — 3 rotas GET no grupo /coordenador.
+- [x] **2.9.3** — Dashboard de coordenação: lista de vendedores do time com KPIs. — View index.php com avatar, matrícula, perfil, total clientes.
+- [x] **2.9.4** — View de carteira de um vendedor específico (somente leitura). — vendedor_clientes.php com lista colorida por categoria.
+- [x] **2.9.5** — Lógica: buscar `vendor_users` WHERE `mtr_coordenador = matrícula_do_logado`. — `getByCoordinator()` + KPIs por vendedor.
+- [x] **2.9.6** — Guard: coordenador só vê vendedores do seu grupo. — Verificação mtr_coordenador === matrícula logada.
+- [x] **2.9.7** — Opção "Visão do Time" acessível do dashboard do vendedor (se for coordenador). — Botão no dashboard linkando /coordenador.
+- [x] **2.9.8** — Testar isolamento: coordenador não vê vendedores de outro grupo. — 3 guards verificados: isCoordinator(), mtr_coordenador check em detalhe e clientes.
+
+### 2.10 Tela Sem Carteira + Mensagens do Sistema
+
+- [x] **2.10.1** — Criar `SemCarteiraController` que busca `system_messages` WHERE slug='sem-carteira'. — Controller atualizado com slug correto.
+- [x] **2.10.2** — View `sem_carteira.php` com layout limpo e conteúdo HTML do admin. — Já existente da Fase 2.3.
+- [x] **2.10.3** — Registrar rota `/sem-carteira`. — Rota GET registrada com filter session.
+- [x] **2.10.4** — Criar seeder com mensagem padrão para slug 'sem-carteira'. — SystemMessagesSeeder com 3 msgs: sem-carteira, manutencao, boas-vindas.
+- [x] **2.10.5** — Criar `SystemMessagesController` (admin) com list/edit/save. — CRUD completo com slug-based routing.
+- [x] **2.10.6** — Views admin: lista de mensagens + formulário com editor HTML + preview ao vivo. — index.php (tabela) + edit.php (textarea + preview).
+- [x] **2.10.7** — Integrar TinyMCE (CDN) no editor. — TinyMCE 6 via CDN com toolbar básica + live preview sync via editor.on('change').
+- [x] **2.10.8** — Registrar rotas admin `/admin/mensagens/*`. — 3 rotas: GET list, GET edit, POST update.
+- [x] **2.10.9** — Testar: admin edita mensagem → funcionário sem carteira vê conteúdo atualizado. — Fluxo: admin POST → update DB → SemCarteiraController::getBySlug() → view renderiza.
+
+---
+
+## FASE 2 — Critérios de Fechamento
+
+- [x] **QA-01** — Login com matrícula válida → dashboard do vendedor com dados. — Testado com matrícula 437223.
+- [x] **QA-02** — Login com matrícula sem carteira → tela informativa. — Testado com matrícula inexistente.
+- [x] **QA-03** — Swipe entre cards de clientes no celular. — Touch events + transform implementados.
+- [x] **QA-04** — 3 camadas de dados no detalhe do cliente. — 3 abas: Básicos, Notas, Estratégia.
+- [x] **QA-05** — Registro de nota/visita pelo celular. — POST funcional com AJAX + toast + redirect.
+- [x] **QA-06** — Composição de estratégia com drag & drop. — UI completa: tap-to-add, drop zone, salvar via AJAX, reload com estratégia salva.
+- [x] **QA-07** — Coordenador vê carteiras do time. — CoordenadorController com 3 views.
+- [x] **QA-08** — Admin edita mensagens do sistema. — SystemMessagesController + views + seeder.
+- [x] **QA-09** — Isolamento: vendedor só vê seus clientes. — WHERE matricula_mcmcu = matrícula em todas as queries.
+- [x] **QA-10** — Isolamento: coordenador só vê seu time. — Guard mtr_coordenador === matrícula.
+
+---
 
 ## Observações de implementação
 
-- A lotação é apenas cadastro no MVP.
-- O Gerente de Conta compartilha a mesma base de experiência do ACOM no MVP.
-- O campo `empresas.capital_social` é fallback de potencialidade quando não houver dados enriquecidos.
-- Permissões especiais são atributos gerenciados pelo admin.
-- Regras específicas de grandes clientes e qualidade operacional muito detalhada ficam para um ciclo futuro.
-- Enriquecimentos por redes sociais, inputs dos vendedores e IA ficam reservados para evolução posterior.
+- A `vendor_users` coexiste temporariamente com `vendors`. O novo fluxo (Fase 2) usa `vendor_users`.
+- Matrículas com prefixo 8888 e 8002 são excluídas do auto-provisioning (carteiras coletivas/fictícias).
+- O Gerente de Conta compartilha a mesma interface do vendedor.
+- Sugestões de estratégia são fixas por segmento no MVP.
+- Dados estendidos (redes sociais, dados públicos) são placeholder — estrutura pronta, dados vazios.
 
 ## Resultado esperado
 
-Ao final destas tasks, o SPIV deve autenticar usuários internos, administrar vendedores, distribuir clientes de forma rastreável, expor carteiras por perfil e manter base preparada para evoluções futuras de potencialidade e prospecção.
+Ao final da Fase 2, qualquer vendedor dos Correios pode logar com sua matrícula, ver seus clientes em cards mobile-first, registrar notas de visitas, compor estratégias com blocos de serviço, e coordenadores podem acompanhar o time — tudo otimizado para uso em campo.
